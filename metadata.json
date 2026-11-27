@@ -1,0 +1,6 @@
+{
+  "name": "Uychi gullari — Tabiiy gullar do'koni",
+  "description": "Namangan viloyati bo'ylab 24/7 tabiiy tirik gullar do'koni: Jumila atirgul, qizil va oq atirgul, piyon, katalina, ramashka, gvazdika, gifsofila, xrizantema, lola va astrameriya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

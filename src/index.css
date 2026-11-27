@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #FAF8F5;
+    color: #23201E;
+  }
+
+  h1, h2, h3, .font-serif-floral {
+    font-family: 'Playfair Display', Georgia, serif;
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes petalFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.65;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(70px, 105vh, 0) rotate(320deg) scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-petal {
+  position: absolute;
+  pointer-events: none;
+  animation-name: petalFall;
+  animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-petal {
+    animation: none;
+    display: none;
+  }
+}
