@@ -3,6 +3,7 @@ import { ArrowRight, Clock, Flower2, Phone, ShieldCheck, Percent } from 'lucide-
 import { FlowerCategory } from '../types';
 import { STORE_INFO } from '../data/flowers';
 import { ActivePromotion } from '../utils/promotions';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeroBannerProps {
   onSelectCategory: (cat: FlowerCategory) => void;
@@ -59,8 +60,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               Kun-u tun 24/7 Namangan viloyatining istalgan nuqtasiga yetkazib beramiz.
             </p>
 
-            {/* Primary CTA & Direct Call */}
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-8">
+            {/* Primary CTA, Direct Call & Android/iPhone PWA Install */}
+            <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 mb-8">
               <button
                 id="hero-builder-cta"
                 type="button"
@@ -78,6 +79,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 <Phone className="w-4 h-4 text-rose-700" />
                 <span>{STORE_INFO.phoneDisplay}</span>
               </a>
+
+              <PWAInstallButton />
             </div>
           </div>
 

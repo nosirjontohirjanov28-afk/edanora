@@ -19,8 +19,24 @@ import { CheckoutModal } from './components/CheckoutModal';
 import { QuickCallSection } from './components/QuickCallSection';
 import { FlowerCareGuide } from './components/FlowerCareGuide';
 import { Footer } from './components/Footer';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { Heart, Search } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
+
+function normalizeUzbekText(input: string): string {
+  const cyrillicMap: Record<string, string> = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z',
+    и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+    с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', ъ: '',
+    ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h',
+  };
+  return input
+    .toLowerCase()
+    .trim()
+    .split('')
+    .map((ch) => cyrillicMap[ch] ?? ch)
+    .join('');
+}
 
 export default function App() {
   const activePromotion = useMemo(() => getActivePromotion(), []);
@@ -86,16 +102,16 @@ export default function App() {
     }
 
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase().trim();
+      const query = normalizeUzbekText(searchQuery);
       result = result.filter(
         (flower) =>
-          flower.uzbekTitle.toLowerCase().includes(query) ||
-          flower.name.toLowerCase().includes(query) ||
-          flower.description.toLowerCase().includes(query) ||
-          flower.category.toLowerCase().includes(query) ||
-          flower.tags.some((tag) => tag.toLowerCase().includes(query)) ||
+          normalizeUzbekText(flower.uzbekTitle).includes(query) ||
+          normalizeUzbekText(flower.name).includes(query) ||
+          normalizeUzbekText(flower.description).includes(query) ||
+          normalizeUzbekText(flower.category).includes(query) ||
+          flower.tags.some((tag) => normalizeUzbekText(tag).includes(query)) ||
           (flower.searchKeywords &&
-            flower.searchKeywords.some((kw) => kw.toLowerCase().includes(query)))
+            flower.searchKeywords.some((kw) => normalizeUzbekText(kw).includes(query)))
       );
     }
 
@@ -353,6 +369,8 @@ export default function App() {
         }}
         promotion={activePromotion}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }
