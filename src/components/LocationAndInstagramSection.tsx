@@ -8,6 +8,7 @@ import {
   Check,
   ExternalLink,
   Clock,
+  Flower2,
 } from 'lucide-react';
 import { STORE_INFO } from '../data/flowers';
 
@@ -50,8 +51,11 @@ export const LocationAndInstagramSection: React.FC = () => {
           {/* Address & Landmark */}
           <div className="bg-stone-50 rounded-2xl border border-stone-200/80 p-4 space-y-3">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                <MapPin className="w-4 h-4" />
+              <div className="relative w-10 h-10 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
+                <Flower2 className="w-5 h-5" />
+                <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white border border-rose-200 text-rose-700 flex items-center justify-center">
+                  <MapPin className="w-2.5 h-2.5" />
+                </span>
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-stone-500 font-medium">Manzil</p>
@@ -157,7 +161,7 @@ export const LocationAndInstagramSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Interactive Map Frame */}
+        {/* Right: Interactive Map Frame with Flower Pin Marker */}
         <div className="lg:col-span-7 flex flex-col">
           <div className="relative flex-1 min-h-[300px] sm:min-h-[360px] rounded-2xl overflow-hidden border border-stone-200 bg-stone-100">
             <iframe
@@ -168,10 +172,36 @@ export const LocationAndInstagramSection: React.FC = () => {
               referrerPolicy="strict-origin-when-cross-origin"
               className="w-full h-full min-h-[300px] sm:min-h-[360px] border-0"
             />
+
+            {/* Custom Flower Pin Marker centered at Uychi gullari coordinates */}
+            <a
+              href={STORE_INFO.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Uychi gullari joylashuvi — xaritada ochish"
+              className="group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full flex flex-col items-center z-10 cursor-pointer"
+            >
+              <div className="mb-1.5 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-sm border border-rose-200 shadow-md flex items-center gap-1.5 whitespace-nowrap group-hover:border-rose-500 transition-colors">
+                <Flower2 className="w-3.5 h-3.5 text-rose-700" />
+                <span className="text-[11px] font-bold text-stone-900">Uychi gullari</span>
+              </div>
+
+              <div className="relative flex items-center justify-center">
+                <span className="absolute w-11 h-11 rounded-full bg-rose-500/30 animate-ping" />
+                <div className="relative w-10 h-10 rounded-full bg-rose-700 border-2 border-white shadow-lg flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                  <Flower2 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="w-0 h-0 border-l-[6px] border-r-[6px] border-t-[9px] border-l-transparent border-r-transparent border-t-rose-700 -mt-1 drop-shadow" />
+              <div className="w-2.5 h-1 rounded-full bg-stone-900/35 blur-[1px] mt-0.5" />
+            </a>
+
             <div className="absolute bottom-3 left-3 right-3 sm:right-auto bg-white/95 backdrop-blur-sm border border-stone-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-stone-900 truncate">
-                  Uychi gullari · Uychi markazi
+                <p className="text-xs font-bold text-stone-900 truncate flex items-center gap-1.5">
+                  <Flower2 className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+                  <span>Uychi gullari · Uychi markazi</span>
                 </p>
                 <p className="text-[11px] text-stone-600 truncate">
                   Aniq mo'ljal uchun qo'ng'iroq qiling
