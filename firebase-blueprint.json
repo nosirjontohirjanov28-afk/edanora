@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "FlowerOverride": {
+      "title": "FlowerOverride",
+      "description": "Owner-managed live price, custom discount percentage, and stock status for each natural flower in Uychi gullari.",
+      "type": "object",
+      "properties": {
+        "flowerId": {
+          "type": "string",
+          "description": "Identifier matching a flower in the catalog.",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "price": {
+          "type": "number",
+          "description": "Base price in UZS (so'm), between 1000 and 50000000."
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Owner-configured per-item discount percentage (0 to 90)."
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the flower is currently available in stock."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the verified owner who last updated this item.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last price or discount update."
+        }
+      },
+      "required": ["flowerId", "price", "discountPercent", "inStock", "updatedBy", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Storewide promotion configuration (Friday discount and New Year promotion mode).",
+      "type": "object",
+      "properties": {
+        "settingId": {
+          "type": "string",
+          "description": "Fixed document identifier ('main').",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fridayDiscountEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic Friday discount is active."
+        },
+        "fridayDiscountPercent": {
+          "type": "number",
+          "description": "Discount percentage applied on Fridays (0 to 90)."
+        },
+        "newYearPromoMode": {
+          "type": "string",
+          "enum": ["auto", "on", "off"],
+          "description": "Controls New Year promo visibility and discounts."
+        },
+        "newYearStemDiscount": {
+          "type": "number",
+          "description": "New Year discount percentage for single stems/branches (0 to 90)."
+        },
+        "newYearBouquetDiscount": {
+          "type": "number",
+          "description": "New Year discount percentage for bouquets (0 to 90)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the verified owner who updated store settings.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "settingId",
+        "fridayDiscountEnabled",
+        "fridayDiscountPercent",
+        "newYearPromoMode",
+        "newYearStemDiscount",
+        "newYearBouquetDiscount",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/flowerOverrides/{flowerId}": {
+      "schema": { "$ref": "#/entities/FlowerOverride" },
+      "description": "Live owner-editable prices, per-item discounts, and stock flags."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Global promotion settings document ('main')."
+    }
+  }
+}

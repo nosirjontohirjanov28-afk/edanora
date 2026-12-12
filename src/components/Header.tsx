@@ -1,17 +1,19 @@
 import React from 'react';
-import { ShoppingBag, Phone } from 'lucide-react';
+import { ShoppingBag, Phone, SlidersHorizontal } from 'lucide-react';
 import { STORE_INFO } from '../data/flowers';
 
 interface HeaderProps {
   cartCount: number;
   onOpenCart: () => void;
   onOpenCustomBuilder: () => void;
+  onOpenPriceManager: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   cartCount,
   onOpenCart,
   onOpenCustomBuilder,
+  onOpenPriceManager,
 }) => {
   return (
     <header
@@ -46,17 +48,25 @@ export const Header: React.FC<HeaderProps> = ({
             Guldasta yig'ish
           </button>
           <a
-            href="#flower-care-section"
-            className="hover:text-rose-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-          >
-            Parvarish
-          </a>
-          <a
             href="#quick-call-section"
             className="hover:text-rose-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
           >
             Aloqa
           </a>
+          <a
+            href="#shop-location-section"
+            className="hover:text-rose-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            Manzil
+          </a>
+          <button
+            id="header-open-price-manager"
+            type="button"
+            onClick={onOpenPriceManager}
+            className="hover:text-[#1D8BC0] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Narx va Skitka
+          </button>
           <a
             href={STORE_INFO.phoneHref}
             className="inline-flex items-center gap-1.5 text-stone-900 font-semibold hover:text-rose-700 transition-colors whitespace-nowrap shrink-0 tabular-nums"
@@ -66,8 +76,17 @@ export const Header: React.FC<HeaderProps> = ({
           </a>
         </nav>
 
-        {/* Zone 3: 1 Primary Action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: 1 Primary Action (+ mobile quick access) */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenPriceManager}
+            aria-label="Narx va skitka boshqaruvi"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-stone-200 bg-white text-stone-800 hover:border-sky-400 hover:text-[#1D8BC0] transition-colors shrink-0 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
+
           <a
             href={STORE_INFO.phoneHref}
             aria-label="Qo'ng'iroq qilish"

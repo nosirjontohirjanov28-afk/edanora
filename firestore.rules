@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nosirjontohirjanov28@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidFlowerOverride(data, docId) {
+      return data.keys().hasAll(['flowerId', 'price', 'discountPercent', 'inStock', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['flowerId', 'price', 'discountPercent', 'inStock', 'updatedBy', 'updatedAt'])
+        && data.flowerId is string
+        && data.flowerId.size() >= 1
+        && data.flowerId.size() <= 80
+        && data.flowerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.flowerId == docId
+        && (data.price is int || data.price is float)
+        && data.price >= 1000
+        && data.price <= 50000000
+        && (data.discountPercent is int || data.discountPercent is float)
+        && data.discountPercent >= 0
+        && data.discountPercent <= 90
+        && data.inStock is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStoreSettings(data, settingId) {
+      return data.keys().hasAll([
+          'settingId',
+          'fridayDiscountEnabled',
+          'fridayDiscountPercent',
+          'newYearPromoMode',
+          'newYearStemDiscount',
+          'newYearBouquetDiscount',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settingId',
+          'fridayDiscountEnabled',
+          'fridayDiscountPercent',
+          'newYearPromoMode',
+          'newYearStemDiscount',
+          'newYearBouquetDiscount',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.settingId is string
+        && data.settingId.size() >= 1
+        && data.settingId.size() <= 32
+        && data.settingId == settingId
+        && data.fridayDiscountEnabled is bool
+        && (data.fridayDiscountPercent is int || data.fridayDiscountPercent is float)
+        && data.fridayDiscountPercent >= 0
+        && data.fridayDiscountPercent <= 90
+        && data.newYearPromoMode is string
+        && data.newYearPromoMode.size() >= 2
+        && data.newYearPromoMode.size() <= 8
+        && data.newYearPromoMode in ['auto', 'on', 'off']
+        && (data.newYearStemDiscount is int || data.newYearStemDiscount is float)
+        && data.newYearStemDiscount >= 0
+        && data.newYearStemDiscount <= 90
+        && (data.newYearBouquetDiscount is int || data.newYearBouquetDiscount is float)
+        && data.newYearBouquetDiscount >= 0
+        && data.newYearBouquetDiscount <= 90
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    // Connection check document for startup testConnection()
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Admins collection (strictly locked against client self-elevation)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Public catalog price & discount overrides (readable by all shoppers, writable only by verified owner)
+    match /flowerOverrides/{flowerId} {
+      allow get: if isValidId(flowerId);
+      allow list: if resource.data.price >= 1000;
+      allow create: if isValidId(flowerId)
+        && isVerifiedUser()
+        && isValidFlowerOverride(incoming(), flowerId)
+        && isAdmin();
+      allow update: if isValidId(flowerId)
+        && isVerifiedUser()
+        && isValidFlowerOverride(incoming(), flowerId)
+        && isAdmin()
+        && incoming().flowerId == existing().flowerId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'discountPercent', 'inStock', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(flowerId) && isAdmin();
+    }
+
+    // Storewide promotion settings ('main' document only)
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'main'
+        && isVerifiedUser()
+        && isValidStoreSettings(incoming(), settingId)
+        && isAdmin();
+      allow update: if isValidId(settingId)
+        && settingId == 'main'
+        && isVerifiedUser()
+        && isValidStoreSettings(incoming(), settingId)
+        && isAdmin()
+        && incoming().settingId == existing().settingId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fridayDiscountEnabled',
+          'fridayDiscountPercent',
+          'newYearPromoMode',
+          'newYearStemDiscount',
+          'newYearBouquetDiscount',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

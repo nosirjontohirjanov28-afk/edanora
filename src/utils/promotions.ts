@@ -1,4 +1,12 @@
-import { Flower } from '../types';
+import { Flower, StorePromoSettings } from '../types';
+
+export const DEFAULT_STORE_SETTINGS: StorePromoSettings = {
+  fridayDiscountEnabled: true,
+  fridayDiscountPercent: 10,
+  newYearPromoMode: 'auto',
+  newYearStemDiscount: 10,
+  newYearBouquetDiscount: 15,
+};
 
 export interface ActivePromotion {
   type: 'new_year' | 'friday' | 'none';
@@ -6,7 +14,9 @@ export interface ActivePromotion {
   isNewYear: boolean;
   label: string;
   description: string;
-  discountPercentForItem: (flower: Pick<Flower, 'category' | 'unit'>) => number;
+  discountPercentForItem: (
+    flower: Pick<Flower, 'category' | 'unit' | 'customDiscountPercent'>
+  ) => number;
   baseDiscountPercent: number;
 }
 
@@ -15,9 +25,9 @@ export interface ActivePromotion {
  */
 export function getUzbekistanDateParts(now: Date = new Date()): {
   year: number;
-  month: number; // 1-12
-  day: number; // 1-31
-  weekday: string; // 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
+  month: number;
+  day: number;
+  weekday: string;
 } {
   try {
     const formatter = new Intl.DateTimeFormat('en-US', {
@@ -47,26 +57,41 @@ export function getUzbekistanDateParts(now: Date = new Date()): {
 }
 
 /**
- * Haqiqiy avtomatik aksiyalarni tekshiradi:
- * 1) Yangi yil davri (20-dekabrdan 5-yanvargacha): faqat Yangi yil kunlari 10-15% chegirma va banner chiqadi.
- * 2) Juma aksiyasi: har hafta Juma kuni barcha tabiiy gullarga haqiqiy 10% chegirma.
+ * Har bir gulning shaxsiy skitkasi hamda umumiy Juma / Yangi yil aksiyalarini hisoblaydi.
+ * Agar do'kon egasi biror gul uchun alohida skitka (0% dan katta) belgilagan bo'lsa,
+ * o'sha shaxsiy skitka amal qiladi (yoki umumiy aksiya kattaroq bo'lsa — egasi ko'rganidek boshqariladi).
  */
-export function getActivePromotion(now: Date = new Date()): ActivePromotion {
+export function getActivePromotion(
+  now: Date = new Date(),
+  settings: StorePromoSettings = DEFAULT_STORE_SETTINGS
+): ActivePromotion {
   const { month, day, weekday } = getUzbekistanDateParts(now);
 
-  const isFriday = weekday === 'Fri';
-  const isNewYear = (month === 12 && day >= 20) || (month === 1 && day <= 5);
+  const isFridayDay = weekday === 'Fri';
+  const isNewYearCalendar = (month === 12 && day >= 20) || (month === 1 && day <= 5);
+
+  const isNewYear =
+    settings.newYearPromoMode === 'on' ||
+    (settings.newYearPromoMode === 'auto' && isNewYearCalendar);
+
+  const isFriday = settings.fridayDiscountEnabled && isFridayDay;
 
   if (isNewYear) {
     return {
       type: 'new_year',
       isFriday,
       isNewYear: true,
-      label: 'Yangi yil munosabati bilan gullar 10-15% chegirmada!',
-      description:
-        'Bayram kunlari munosabati bilan donali tabiiy gullarga 10%, tayyor guldastalarga 15% chegirma amal qilmoqda.',
-      discountPercentForItem: (flower) => (flower.unit === 'guldasta' ? 15 : 10),
-      baseDiscountPercent: 10,
+      label: `Yangi yil munosabati bilan gullar ${settings.newYearStemDiscount}-${settings.newYearBouquetDiscount}% chegirmada!`,
+      description: `Donali tabiiy gullarga ${settings.newYearStemDiscount}%, tayyor guldastalarga ${settings.newYearBouquetDiscount}% chegirma amal qilmoqda.`,
+      discountPercentForItem: (flower) => {
+        if (typeof flower.customDiscountPercent === 'number' && flower.customDiscountPercent > 0) {
+          return flower.customDiscountPercent;
+        }
+        return flower.unit === 'guldasta'
+          ? settings.newYearBouquetDiscount
+          : settings.newYearStemDiscount;
+      },
+      baseDiscountPercent: settings.newYearStemDiscount,
     };
   }
 
@@ -75,11 +100,15 @@ export function getActivePromotion(now: Date = new Date()): ActivePromotion {
       type: 'friday',
       isFriday: true,
       isNewYear: false,
-      label: 'Juma aksiyasi: barcha tabiiy gullarga 10% chegirma',
-      description:
-        'Bugun Juma! Uychi gullari do‘konida har bir tabiiy gul va guldasta uchun 10% haqiqiy chegirma avtomatik hisoblanadi.',
-      discountPercentForItem: () => 10,
-      baseDiscountPercent: 10,
+      label: `Juma aksiyasi: barcha tabiiy gullarga ${settings.fridayDiscountPercent}% chegirma`,
+      description: `Bugun Juma! Uychi gullari do'konida tabiiy gullar uchun ${settings.fridayDiscountPercent}% chegirma amal qilmoqda.`,
+      discountPercentForItem: (flower) => {
+        if (typeof flower.customDiscountPercent === 'number' && flower.customDiscountPercent > 0) {
+          return flower.customDiscountPercent;
+        }
+        return settings.fridayDiscountPercent;
+      },
+      baseDiscountPercent: settings.fridayDiscountPercent,
     };
   }
 
@@ -87,9 +116,14 @@ export function getActivePromotion(now: Date = new Date()): ActivePromotion {
     type: 'none',
     isFriday: false,
     isNewYear: false,
-    label: 'Har Juma kuni 10% chegirma',
-    description: 'Har Juma barcha tabiiy gullar uchun 10% Juma aksiyasi amal qiladi.',
-    discountPercentForItem: () => 0,
+    label: `Har Juma kuni ${settings.fridayDiscountPercent}% chegirma`,
+    description: `Har Juma barcha tabiiy gullar uchun ${settings.fridayDiscountPercent}% Juma aksiyasi amal qiladi.`,
+    discountPercentForItem: (flower) => {
+      if (typeof flower.customDiscountPercent === 'number' && flower.customDiscountPercent > 0) {
+        return flower.customDiscountPercent;
+      }
+      return 0;
+    },
     baseDiscountPercent: 0,
   };
 }

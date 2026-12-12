@@ -45,7 +45,8 @@ export const FlowerDetailModal: React.FC<FlowerDetailModalProps> = ({
 
   useEffect(() => {
     if (flower) {
-      setQuantity(flower.unit === 'guldasta' ? 1 : 5);
+      const isSingleStemOrBranch = flower.unit === 'dona' || flower.unit === 'vetka';
+      setQuantity(isSingleStemOrBranch ? 5 : 1);
       setSelectedImage(flower.image);
       setPersonalNote('');
       setIsSuccess(false);
@@ -58,7 +59,8 @@ export const FlowerDetailModal: React.FC<FlowerDetailModalProps> = ({
   const discountPercent = promotion.discountPercentForItem(flower);
   const unitFinalPrice = getDiscountedPrice(flower.price, discountPercent);
   const totalPrice = unitFinalPrice * quantity;
-  const stemOptions = flower.unit === 'guldasta' ? [1, 2, 3] : [3, 7, 11, 15, 25, 51];
+  const isSingleStemOrBranch = flower.unit === 'dona' || flower.unit === 'vetka';
+  const stemOptions = isSingleStemOrBranch ? [3, 7, 11, 15, 25, 51] : [1, 2, 3];
 
   const handleAddToCart = () => {
     onAddToCart(flower, quantity, personalNote);

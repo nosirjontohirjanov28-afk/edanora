@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  FLOWERS_DATA,
   WRAPPER_OPTIONS,
   RIBBON_OPTIONS,
   CARD_PRESETS,
@@ -17,6 +16,7 @@ interface BouquetBuilderProps {
   onClose: () => void;
   onAddCustomBouquetToCart: (customItem: Flower, quantity: number, cardNote: string) => void;
   promotion: ActivePromotion;
+  flowers: Flower[];
 }
 
 export const BouquetBuilder: React.FC<BouquetBuilderProps> = ({
@@ -24,8 +24,9 @@ export const BouquetBuilder: React.FC<BouquetBuilderProps> = ({
   onClose,
   onAddCustomBouquetToCart,
   promotion,
+  flowers,
 }) => {
-  const stemFlowers = FLOWERS_DATA.filter((f) => f.unit === 'dona' || f.unit === 'vetka');
+  const stemFlowers = flowers.filter((f) => (f.unit === 'dona' || f.unit === 'vetka') && f.inStock);
 
   const [selectedStems, setSelectedStems] = useState<{ [id: string]: number }>({
     'jumila-atirguli': 7,

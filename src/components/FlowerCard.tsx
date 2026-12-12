@@ -85,12 +85,21 @@ export const FlowerCard: React.FC<FlowerCardProps> = ({
           </div>
         )}
 
-        {/* Single quiet discount tag if an active promo applies */}
-        {discountPercent > 0 && (
-          <div className="absolute top-3 left-3 bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums">
-            -{discountPercent}% {promotion.isNewYear ? 'Yangi yil' : 'Juma'}
+        {/* Single quiet discount or stock tag */}
+        {!flower.inStock ? (
+          <div className="absolute top-3 left-3 bg-stone-800 text-white text-xs font-bold px-2.5 py-1 rounded-lg">
+            Hozircha tugagan
           </div>
-        )}
+        ) : discountPercent > 0 ? (
+          <div className="absolute top-3 left-3 bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums">
+            -{discountPercent}%{' '}
+            {flower.customDiscountPercent && flower.customDiscountPercent > 0
+              ? 'Skitka'
+              : promotion.isNewYear
+              ? 'Yangi yil'
+              : 'Juma'}
+          </div>
+        ) : null}
 
         {/* Favorite Toggle Button */}
         <button
@@ -147,11 +156,14 @@ export const FlowerCard: React.FC<FlowerCardProps> = ({
           <button
             id={`add-to-cart-${flower.id}`}
             type="button"
+            disabled={!flower.inStock}
             onClick={handleAdd}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              justAdded
-                ? 'bg-emerald-700 text-white'
-                : 'bg-rose-50 hover:bg-rose-700 text-rose-800 hover:text-white border border-rose-200 hover:border-rose-700'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
+              !flower.inStock
+                ? 'bg-stone-100 text-stone-400 cursor-not-allowed'
+                : justAdded
+                ? 'bg-emerald-700 text-white cursor-pointer'
+                : 'bg-rose-50 hover:bg-rose-700 text-rose-800 hover:text-white border border-rose-200 hover:border-rose-700 cursor-pointer'
             }`}
           >
             {justAdded ? (

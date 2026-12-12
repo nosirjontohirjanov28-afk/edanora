@@ -4,9 +4,22 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { FLOWERS_DATA } from './data/flowers';
-import { Flower, CartItem, FlowerCategory } from './types';
-import { getActivePromotion, getDiscountedPrice } from './utils/promotions';
+import {
+  Flower,
+  CartItem,
+  FlowerCategory,
+  FlowerOverride,
+  StorePromoSettings,
+} from './types';
+import {
+  DEFAULT_STORE_SETTINGS,
+  getActivePromotion,
+  getDiscountedPrice,
+} from './utils/promotions';
 import { PetalBackground } from './components/PetalBackground';
 import { Header } from './components/Header';
 import { HeroBanner } from './components/HeroBanner';
@@ -16,7 +29,9 @@ import { FlowerDetailModal } from './components/FlowerDetailModal';
 import { BouquetBuilder } from './components/BouquetBuilder';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
+import { TelegramPriceManagerModal } from './components/TelegramPriceManagerModal';
 import { QuickCallSection } from './components/QuickCallSection';
+import { LocationAndInstagramSection } from './components/LocationAndInstagramSection';
 import { FlowerCareGuide } from './components/FlowerCareGuide';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -39,7 +54,107 @@ function normalizeUzbekText(input: string): string {
 }
 
 export default function App() {
-  const activePromotion = useMemo(() => getActivePromotion(), []);
+  // --- Firebase Auth & Live Firestore Pricing/Promo State ---
+  const [user, setUser] = useState<User | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, FlowerOverride>>({});
+  const [storeSettings, setStoreSettings] = useState<StorePromoSettings>(DEFAULT_STORE_SETTINGS);
+
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+    });
+    return unsubscribeAuth;
+  }, []);
+
+  useEffect(() => {
+    const overridesQuery = query(
+      collection(db, 'flowerOverrides'),
+      where('price', '>=', 1000),
+      limit(100)
+    );
+    const unsubscribeOverrides = onSnapshot(
+      overridesQuery,
+      (snapshot) => {
+        const nextMap: Record<string, FlowerOverride> = {};
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data() as Partial<FlowerOverride>;
+          if (typeof data.flowerId === 'string' && typeof data.price === 'number') {
+            nextMap[data.flowerId] = {
+              flowerId: data.flowerId,
+              price: data.price,
+              discountPercent: typeof data.discountPercent === 'number' ? data.discountPercent : 0,
+              inStock: typeof data.inStock === 'boolean' ? data.inStock : true,
+            };
+          }
+        });
+        setOverrides(nextMap);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'flowerOverrides');
+      }
+    );
+
+    const settingsRef = doc(db, 'storeSettings', 'main');
+    const unsubscribeSettings = onSnapshot(
+      settingsRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const d = docSnap.data() as Partial<StorePromoSettings>;
+          setStoreSettings({
+            fridayDiscountEnabled:
+              typeof d.fridayDiscountEnabled === 'boolean'
+                ? d.fridayDiscountEnabled
+                : DEFAULT_STORE_SETTINGS.fridayDiscountEnabled,
+            fridayDiscountPercent:
+              typeof d.fridayDiscountPercent === 'number'
+                ? d.fridayDiscountPercent
+                : DEFAULT_STORE_SETTINGS.fridayDiscountPercent,
+            newYearPromoMode:
+              d.newYearPromoMode === 'auto' ||
+              d.newYearPromoMode === 'on' ||
+              d.newYearPromoMode === 'off'
+                ? d.newYearPromoMode
+                : DEFAULT_STORE_SETTINGS.newYearPromoMode,
+            newYearStemDiscount:
+              typeof d.newYearStemDiscount === 'number'
+                ? d.newYearStemDiscount
+                : DEFAULT_STORE_SETTINGS.newYearStemDiscount,
+            newYearBouquetDiscount:
+              typeof d.newYearBouquetDiscount === 'number'
+                ? d.newYearBouquetDiscount
+                : DEFAULT_STORE_SETTINGS.newYearBouquetDiscount,
+          });
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'storeSettings/main');
+      }
+    );
+
+    return () => {
+      unsubscribeOverrides();
+      unsubscribeSettings();
+    };
+  }, []);
+
+  const activePromotion = useMemo(
+    () => getActivePromotion(new Date(), storeSettings),
+    [storeSettings]
+  );
+
+  // Merge static catalog with live Firestore prices & custom discounts
+  const liveFlowers = useMemo<Flower[]>(() => {
+    return FLOWERS_DATA.map((flower) => {
+      const ov = overrides[flower.id];
+      if (!ov) return flower;
+      return {
+        ...flower,
+        price: ov.price,
+        customDiscountPercent: ov.discountPercent,
+        inStock: ov.inStock,
+      };
+    });
+  }, [overrides]);
 
   // --- Persistent Cart & Favorites ---
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
@@ -76,6 +191,14 @@ export default function App() {
     }
   }, [favorites]);
 
+  // Keep standard catalog items in cart synced with latest Firestore price & discount
+  const syncedCartItems = useMemo(() => {
+    return cartItems.map((item) => {
+      const latest = liveFlowers.find((f) => f.id === item.flower.id);
+      return latest ? { ...item, flower: latest } : item;
+    });
+  }, [cartItems, liveFlowers]);
+
   // --- Filtering & Sorting ---
   const [activeCategory, setActiveCategory] = useState<FlowerCategory>('all');
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'rating'>('popular');
@@ -86,12 +209,18 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
-  const [selectedFlowerDetail, setSelectedFlowerDetail] = useState<Flower | null>(null);
+  const [isPriceManagerOpen, setIsPriceManagerOpen] = useState(false);
+  const [selectedFlowerDetailId, setSelectedFlowerDetailId] = useState<string | null>(null);
   const [petalsEnabled, setPetalsEnabled] = useState(true);
+
+  const selectedFlowerDetail = useMemo(
+    () => liveFlowers.find((f) => f.id === selectedFlowerDetailId) || null,
+    [liveFlowers, selectedFlowerDetailId]
+  );
 
   // --- Filtered & Sorted Natural Flowers ---
   const filteredFlowers = useMemo(() => {
-    let result = [...FLOWERS_DATA];
+    let result = [...liveFlowers];
 
     if (showingFavoritesOnly) {
       result = result.filter((flower) => favorites.includes(flower.id));
@@ -102,16 +231,16 @@ export default function App() {
     }
 
     if (searchQuery.trim()) {
-      const query = normalizeUzbekText(searchQuery);
+      const queryText = normalizeUzbekText(searchQuery);
       result = result.filter(
         (flower) =>
-          normalizeUzbekText(flower.uzbekTitle).includes(query) ||
-          normalizeUzbekText(flower.name).includes(query) ||
-          normalizeUzbekText(flower.description).includes(query) ||
-          normalizeUzbekText(flower.category).includes(query) ||
-          flower.tags.some((tag) => normalizeUzbekText(tag).includes(query)) ||
+          normalizeUzbekText(flower.uzbekTitle).includes(queryText) ||
+          normalizeUzbekText(flower.name).includes(queryText) ||
+          normalizeUzbekText(flower.description).includes(queryText) ||
+          normalizeUzbekText(flower.category).includes(queryText) ||
+          flower.tags.some((tag) => normalizeUzbekText(tag).includes(queryText)) ||
           (flower.searchKeywords &&
-            flower.searchKeywords.some((kw) => normalizeUzbekText(kw).includes(query)))
+            flower.searchKeywords.some((kw) => normalizeUzbekText(kw).includes(queryText)))
       );
     }
 
@@ -138,7 +267,7 @@ export default function App() {
     }
 
     return result;
-  }, [activeCategory, sortBy, searchQuery, showingFavoritesOnly, favorites, activePromotion]);
+  }, [liveFlowers, activeCategory, sortBy, searchQuery, showingFavoritesOnly, favorites, activePromotion]);
 
   // --- Cart Actions ---
   const handleAddToCart = (flower: Flower, quantity = 1, note?: string) => {
@@ -202,7 +331,7 @@ export default function App() {
     setIsCartOpen(true);
   };
 
-  const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const totalCartCount = syncedCartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
     <div
@@ -215,6 +344,7 @@ export default function App() {
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenCustomBuilder={() => setIsBuilderOpen(true)}
+        onOpenPriceManager={() => setIsPriceManagerOpen(true)}
       />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 w-full z-10">
@@ -305,7 +435,7 @@ export default function App() {
                     key={flower.id}
                     flower={flower}
                     onAddToCart={(f, q) => handleAddToCart(f, q)}
-                    onOpenDetails={(f) => setSelectedFlowerDetail(f)}
+                    onOpenDetails={(f) => setSelectedFlowerDetailId(f.id)}
                     isFavorite={favorites.includes(flower.id)}
                     onToggleFavorite={handleToggleFavorite}
                     promotion={activePromotion}
@@ -319,6 +449,9 @@ export default function App() {
         {/* Quick Call & Callback Section */}
         <QuickCallSection />
 
+        {/* Shop Location & Official Instagram Section */}
+        <LocationAndInstagramSection />
+
         {/* Flower Care Guide */}
         <FlowerCareGuide />
       </main>
@@ -328,11 +461,12 @@ export default function App() {
           setActiveCategory(cat);
           setShowingFavoritesOnly(false);
         }}
+        onOpenPriceManager={() => setIsPriceManagerOpen(true)}
       />
 
       <FlowerDetailModal
         flower={selectedFlowerDetail}
-        onClose={() => setSelectedFlowerDetail(null)}
+        onClose={() => setSelectedFlowerDetailId(null)}
         onAddToCart={handleAddToCart}
         isFavorite={selectedFlowerDetail ? favorites.includes(selectedFlowerDetail.id) : false}
         onToggleFavorite={handleToggleFavorite}
@@ -344,12 +478,13 @@ export default function App() {
         onClose={() => setIsBuilderOpen(false)}
         onAddCustomBouquetToCart={handleAddCustomBouquet}
         promotion={activePromotion}
+        flowers={liveFlowers}
       />
 
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        items={cartItems}
+        items={syncedCartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveCartItem}
         onClearCart={handleClearCart}
@@ -363,11 +498,21 @@ export default function App() {
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
-        items={cartItems}
+        items={syncedCartItems}
         onOrderPlaced={() => {
           handleClearCart();
         }}
         promotion={activePromotion}
+      />
+
+      <TelegramPriceManagerModal
+        isOpen={isPriceManagerOpen}
+        onClose={() => setIsPriceManagerOpen(false)}
+        user={user}
+        flowers={liveFlowers}
+        overrides={overrides}
+        storeSettings={storeSettings}
+        activePromotion={activePromotion}
       />
 
       <OfflineIndicator />

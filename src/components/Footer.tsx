@@ -5,9 +5,10 @@ import { FlowerCategory } from '../types';
 
 interface FooterProps {
   onSelectCategory?: (cat: FlowerCategory) => void;
+  onOpenPriceManager?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
+export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenPriceManager }) => {
   const [phoneOrTg, setPhoneOrTg] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -111,13 +112,34 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
                 <Phone className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>{STORE_INFO.phoneDisplay}</span>
               </a>
-              <div className="flex items-start gap-2">
+              <a
+                href="#shop-location-section"
+                className="flex items-start gap-2 hover:text-white transition-colors"
+              >
                 <MapPin className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <span>{STORE_INFO.address}</span>
-              </div>
+              </a>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>Yetkazib berish: 24/7 Namangan viloyati bo'ylab</span>
+              </div>
+              <div className="pt-1 flex flex-wrap gap-3 text-xs">
+                <a
+                  href={STORE_INFO.instagramMainUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-rose-300 hover:text-white underline underline-offset-4"
+                >
+                  {STORE_INFO.instagramMainHandle}
+                </a>
+                <a
+                  href={STORE_INFO.instagramGiftsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-stone-300 hover:text-white underline underline-offset-4"
+                >
+                  {STORE_INFO.instagramGiftsHandle}
+                </a>
               </div>
             </div>
           </div>
@@ -155,17 +177,28 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory }) => {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2">
+        <div className="pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
           <p>
             © {new Date().getFullYear()} {STORE_INFO.name}. Namangan viloyati bo'ylab 24/7
             xizmat.
           </p>
-          <a
-            href={STORE_INFO.phoneHref}
-            className="text-stone-400 hover:text-white transition-colors tabular-nums"
-          >
-            {STORE_INFO.phoneDisplay}
-          </a>
+          <div className="flex items-center gap-4">
+            {onOpenPriceManager && (
+              <button
+                type="button"
+                onClick={onOpenPriceManager}
+                className="text-stone-400 hover:text-sky-300 transition-colors cursor-pointer"
+              >
+                Narx va skitka boshqaruvi
+              </button>
+            )}
+            <a
+              href={STORE_INFO.phoneHref}
+              className="text-stone-400 hover:text-white transition-colors tabular-nums"
+            >
+              {STORE_INFO.phoneDisplay}
+            </a>
+          </div>
         </div>
       </div>
     </footer>

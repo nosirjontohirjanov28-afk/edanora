@@ -12,7 +12,8 @@ export interface Flower {
   name: string;
   uzbekTitle: string;
   category: Exclude<FlowerCategory, 'all'>;
-  price: number; // haqiqiy narx (so'm)
+  price: number; // asosiy narx (so'm)
+  customDiscountPercent?: number; // Do'kon egasi belgilagan alohida skitka (0-90%)
   unit: string; // "dona" | "vetka" | "guldasta"
   image: string;
   images?: string[];
@@ -31,6 +32,21 @@ export interface Flower {
   careTip: string;
   tags: string[];
   searchKeywords?: string[];
+}
+
+export interface FlowerOverride {
+  flowerId: string;
+  price: number;
+  discountPercent: number;
+  inStock: boolean;
+}
+
+export interface StorePromoSettings {
+  fridayDiscountEnabled: boolean;
+  fridayDiscountPercent: number;
+  newYearPromoMode: 'auto' | 'on' | 'off';
+  newYearStemDiscount: number;
+  newYearBouquetDiscount: number;
 }
 
 export interface CartItem {
